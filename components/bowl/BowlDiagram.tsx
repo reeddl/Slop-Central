@@ -97,13 +97,13 @@ export function BowlDiagram({
         <g className="font-display" fontWeight="800" fontSize="13">
           {(["protein", "toppings", "sauce", "base"] as const).map((part, i) => {
             const pos = [
-              { x: 6, y: 18 },
-              { x: 138, y: 18 },
-              { x: 6, y: 194 },
-              { x: 148, y: 194 },
-            ][i];
+              { x: 4, y: 16, anchor: "start" },
+              { x: 196, y: 16, anchor: "end" },
+              { x: 4, y: 196, anchor: "start" },
+              { x: 196, y: 196, anchor: "end" },
+            ][i] as { x: number; y: number; anchor: "start" | "end" };
             return (
-              <text key={part} x={pos.x} y={pos.y} fill="#1e1a16">
+              <text key={part} x={pos.x} y={pos.y} textAnchor={pos.anchor} fill="#1e1a16">
                 {PART_LABELS[part].toUpperCase()}
               </text>
             );
