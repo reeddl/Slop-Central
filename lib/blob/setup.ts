@@ -108,7 +108,7 @@ function explain(report: Omit<BlobSetupReport, "summary" | "ok">): string {
   return "Vercel wouldn't save a test file. Its answer is below.";
 }
 
-/** Run by an editor to see exactly why photo uploads fail on this deployment. */
+/** Run by staff to see exactly why photo uploads fail on this deployment. */
 export async function checkBlobSetup(): Promise<BlobSetupReport> {
   const auth = blobAuth();
   const key = inspectBlobToken(process.env.BLOB_READ_WRITE_TOKEN);

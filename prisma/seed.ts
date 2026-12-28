@@ -1,7 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { SAMPLE_BOWLS } from "../lib/sample-bowls";
 
-/** Adds the starter bowls as live bowls. Bowls whose URL name already exists are left alone. */
+/** Adds the launch bowls as live bowls. Bowls whose URL name already exists are left alone. */
 const prisma = new PrismaClient();
 
 async function main() {
@@ -12,7 +12,7 @@ async function main() {
     await prisma.bowl.create({ data: { ...bowl, status: "PUBLISHED" } });
     added++;
   }
-  console.log(`Added ${added} starter bowl(s).`);
+  console.log(`Added ${added} launch bowl(s).`);
 }
 
 main()

@@ -1,3 +1,12 @@
+export type BowlStatusName = "DRAFT" | "PENDING" | "PUBLISHED" | "REJECTED";
+
+export interface BowlAuthor {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+  xp: number;
+}
+
 /** A bowl as the pages use it, whether it came from the database or the samples. */
 export interface BowlData {
   id: string;
@@ -16,7 +25,10 @@ export interface BowlData {
   serves: number | null;
   photoUrl: string | null;
   tags: string[];
-  status: "DRAFT" | "PUBLISHED";
+  status: BowlStatusName;
+  rejectionReason: string | null;
+  /** Who recommended it, when a member did. */
+  submittedBy: BowlAuthor | null;
   createdAt: Date;
   updatedAt: Date;
 }

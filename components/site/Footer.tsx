@@ -16,8 +16,11 @@ export function Footer() {
           <Link href="/slopopedia" className="hover:text-mustard">
             Slopopedia
           </Link>
-          <Link href="/kitchen" className="hover:text-mustard">
-            Kitchen
+          <Link href="/recommend" className="hover:text-mustard">
+            Recommend a bowl
+          </Link>
+          <Link href="/profile" className="hover:text-mustard">
+            Profile
           </Link>
         </nav>
       </div>

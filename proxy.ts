@@ -1,26 +1,25 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
-import { authConfigured, isAdminEmail } from "@/lib/admin";
+import { authConfigured } from "@/lib/admin";
 
-// Everything is public except the kitchen, where bowls are added and edited.
-// The kitchen's pages and actions check again on the server; this just sends
-// signed-out visitors to the sign-in page instead of an error.
+// Everything is public to read. The kitchen and recommending a bowl need an
+// account, so signed-out visitors are sent to the profile page to sign in.
+// The pages and actions check roles again on the server.
 const guarded = auth((request) => {
-  if (!isAdminEmail(request.auth?.user?.email)) {
-    return NextResponse.redirect(new URL("/login", request.nextUrl.origin));
+  if (!request.auth?.user) {
+    return NextResponse.redirect(new URL("/profile", request.nextUrl.origin));
   }
   return NextResponse.next();
 });
 
 export function proxy(...args: Parameters<typeof guarded>) {
   const [request] = args;
-  // Before sign-in is set up there's no secret to read a session with.
   if (!authConfigured()) {
-    return NextResponse.redirect(new URL("/login", request.nextUrl.origin));
+    return NextResponse.redirect(new URL("/profile", request.nextUrl.origin));
   }
   return guarded(...args);
 }
 
 export const config = {
-  matcher: ["/kitchen/:path*"],
+  matcher: ["/kitchen/:path*", "/recommend/:path+"],
 };

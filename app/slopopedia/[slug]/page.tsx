@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPublishedBowl } from "@/lib/bowls";
+import { getPublishedBowl, hasDatabase } from "@/lib/bowls";
 import { lines, steps, type BowlPart } from "@/lib/bowl-types";
 import { formatBowlForAi } from "@/lib/recipe-copy/format";
-import { getEditorSession } from "@/lib/authz";
+import { getSession, isAdmin, isStaff } from "@/lib/authz";
+import { buildCommentTree, type CommentNodeData } from "@/lib/commentTree";
+import { LikeButton } from "@/components/bowl/LikeButton";
+import { CommentThread } from "@/components/comments/CommentThread";
+import { LevelBadge } from "@/components/level/LevelBadge";
 import { BowlDiagram } from "@/components/bowl/BowlDiagram";
 import { CopyForAiButton } from "@/components/bowl/CopyForAiButton";
 import { buttonClass } from "@/components/ui/button";
@@ -12,6 +16,42 @@ import { buttonClass } from "@/components/ui/button";
 export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ slug: string }> };
+
+/** Likes and comments for a bowl, from the viewer's point of view. */
+async function loadSocial(
+  bowlId: string,
+  userId: string | undefined
+): Promise<{ likeCount: number; likedByMe: boolean; comments: CommentNodeData[]; total: number }> {
+  const { prisma } = await import("@/lib/prisma");
+  const [likeCount, myLike, rawComments, myCommentLikes] = await Promise.all([
+    prisma.like.count({ where: { bowlId } }),
+    userId ? prisma.like.findUnique({ where: { userId_bowlId: { userId, bowlId } } }) : null,
+    prisma.comment.findMany({
+      where: { bowlId },
+      include: {
+        user: { select: { id: true, name: true, avatarUrl: true, xp: true } },
+        _count: { select: { likes: true } },
+      },
+      orderBy: { createdAt: "asc" },
+    }),
+    userId
+      ? prisma.commentLike.findMany({ where: { userId, comment: { bowlId } }, select: { commentId: true } })
+      : [],
+  ]);
+  const liked = new Set(myCommentLikes.map((l) => l.commentId));
+  const comments = buildCommentTree(
+    rawComments.map((c) => ({
+      id: c.id,
+      parentId: c.parentId,
+      body: c.body,
+      createdAt: c.createdAt,
+      user: c.user,
+      likeCount: c._count.likes,
+      likedByMe: liked.has(c.id),
+    }))
+  );
+  return { likeCount, likedByMe: Boolean(myLike), comments, total: rawComments.length };
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const bowl = await getPublishedBowl((await params).slug);
@@ -56,10 +96,12 @@ function PartCard({ part, name, items }: { part: BowlPart; name?: string; items:
 
 export default async function BowlPage({ params }: Props) {
   const { slug } = await params;
-  const [bowl, editor] = await Promise.all([getPublishedBowl(slug), getEditorSession()]);
+  const [bowl, session] = await Promise.all([getPublishedBowl(slug), getSession()]);
   if (!bowl) notFound();
 
   const method = steps(bowl.method);
+  const userId = session?.user.id;
+  const social = hasDatabase() && !bowl.id.startsWith("sample-") ? await loadSocial(bowl.id, userId) : null;
 
   return (
     <article className="mx-auto max-w-6xl px-4 py-10">
@@ -85,9 +127,21 @@ export default async function BowlPage({ params }: Props) {
               </div>
             )}
           </dl>
+          {bowl.submittedBy && (
+            <p className="mt-4 flex flex-wrap items-center gap-2 text-ink-soft">
+              Recommended by
+              <Link href={`/profile/${bowl.submittedBy.id}`} className="font-bold text-ink hover:text-tomato hover:underline">
+                {bowl.submittedBy.name}
+              </Link>
+              <LevelBadge xp={bowl.submittedBy.xp} />
+            </p>
+          )}
           <div className="mt-6 flex flex-wrap gap-3">
+            {social && (
+              <LikeButton bowlId={bowl.id} liked={social.likedByMe} count={social.likeCount} signedIn={Boolean(session)} />
+            )}
             <CopyForAiButton text={formatBowlForAi(bowl)} />
-            {editor && (
+            {isAdmin(session?.user.role) && (
               <Link href={`/kitchen/${bowl.id}/edit`} className={buttonClass("ghost")}>
                 Edit
               </Link>
@@ -128,6 +182,17 @@ export default async function BowlPage({ params }: Props) {
             ))}
           </ol>
         </section>
+      )}
+
+      {social && (
+        <CommentThread
+          bowlId={bowl.id}
+          comments={social.comments}
+          total={social.total}
+          signedIn={Boolean(session)}
+          suspended={session?.user.status === "SUSPENDED"}
+          canModerate={isStaff(session?.user.role)}
+        />
       )}
 
       {bowl.tags.length > 0 && (

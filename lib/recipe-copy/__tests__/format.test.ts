@@ -7,13 +7,13 @@ test("a bowl copies as Markdown with all four parts and numbered steps", () => {
   const bowl = sampleBowls()[0];
   const text = formatBowlForAi(bowl);
   assert.ok(text.startsWith(AI_PROMPT_LINE));
-  assert.match(text, /^# Gochujang Chicken Bowl$/m);
-  assert.match(text, /^## Base: Jasmine rice$/m);
-  assert.match(text, /^## Protein: Gochujang chicken thighs$/m);
-  assert.match(text, /^## Sauce: Gochujang mayo$/m);
+  assert.match(text, /^# Korean Beef Rice Bowl$/m);
+  assert.match(text, /^## Base: White rice$/m);
+  assert.match(text, /^## Protein: Korean ground beef$/m);
+  assert.match(text, /^## Sauce: Mirin soy marinade$/m);
   assert.match(text, /^## Toppings$/m);
-  assert.match(text, /^1\. Rinse and cook the rice/m);
-  assert.match(text, /^Serves: 4$/m);
+  assert.match(text, /^1\. Cook the rice\.$/m);
+  assert.match(text, /^Serves: 2$/m);
   assert.ok(text.endsWith("\n") && !text.endsWith("\n\n"));
 });
 

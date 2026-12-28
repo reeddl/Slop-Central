@@ -1,13 +1,14 @@
 import { BlobAccessError, put } from "@vercel/blob";
 import { NextResponse } from "next/server";
-import { getEditorSession } from "@/lib/authz";
+import { getSession, isStaff } from "@/lib/authz";
 import { PHOTO_TYPES, MAX_PHOTO_BYTES } from "@/lib/photos";
 import { blobAuth, checkBlobSetup } from "@/lib/blob/setup";
 
 /** Why the visitor can't upload a photo right now, or null if they can. */
 async function uploadBlocker(): Promise<{ status: number; message: string } | null> {
-  if (!(await getEditorSession())) {
-    return { status: 401, message: "Only Slop Central's editors can upload photos." };
+  const session = await getSession();
+  if (!session || session.user.status !== "ACTIVE") {
+    return { status: 401, message: "Sign in to upload photos." };
   }
   if (!blobAuth().configured) {
     console.error("Photo upload refused: no Vercel Blob store is connected (BLOB_READ_WRITE_TOKEN and BLOB_STORE_ID are unset)");
@@ -21,13 +22,13 @@ async function uploadBlocker(): Promise<{ status: number; message: string } | nu
 
 /**
  * GET explains a refused upload in plain words for the photo picker.
- * GET ?check=1, for editors only, saves and deletes a tiny test file and reports
+ * GET ?check=1, for staff only, saves and deletes a tiny test file and reports
  * what Vercel says, so a broken Blob setup can be fixed without guessing.
  */
 export async function GET(request: Request): Promise<NextResponse> {
   if (new URL(request.url).searchParams.get("check")) {
-    if (!(await getEditorSession())) {
-      return NextResponse.json({ error: "Only editors can run the photo setup check." }, { status: 403 });
+    if (!isStaff((await getSession())?.user.role)) {
+      return NextResponse.json({ error: "Only staff can run the photo setup check." }, { status: 403 });
     }
     return NextResponse.json(await checkBlobSetup(), { headers: { "cache-control": "no-store" } });
   }
@@ -35,7 +36,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   return NextResponse.json(blocker ? { ready: false, reason: blocker.message } : { ready: true });
 }
 
-const SETUP_CHECK_HINT = "An editor can open /api/blob/upload?check=1 to see why.";
+const SETUP_CHECK_HINT = "Staff can open /api/blob/upload?check=1 to see why.";
 
 /**
  * Saves one bowl photo to the Blob store and returns its public URL. The photo

@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import type { BowlData } from "@/lib/bowl-types";
-import type { BowlFormState } from "@/app/kitchen/actions";
+import type { BowlFormState } from "@/lib/form-errors";
 import { buttonClass } from "@/components/ui/button";
 import { PhotoUpload } from "./PhotoUpload";
 
@@ -37,7 +37,18 @@ const PARTS = [
   { key: "sauce", label: "Sauce", color: "bg-part-sauce", example: "Gochujang mayo" },
 ] as const;
 
-export function BowlForm({ action, bowl, submitLabel }: { action: Action; bowl?: BowlData; submitLabel: string }) {
+export function BowlForm({
+  action,
+  bowl,
+  submitLabel,
+  mode = "editor",
+}: {
+  action: Action;
+  bowl?: BowlData;
+  submitLabel: string;
+  /** Members can't set the status; their bowls always go to review. */
+  mode?: "editor" | "member";
+}) {
   const [state, formAction, pending] = useActionState(action, {});
   const e = state.fieldErrors ?? {};
 
@@ -57,7 +68,7 @@ export function BowlForm({ action, bowl, submitLabel }: { action: Action; bowl?:
           <input id="tagline" name="tagline" defaultValue={bowl?.tagline} className="field" />
         </Field>
         <div className="grid gap-5 sm:grid-cols-3">
-          <Field label="URL name" name="slug" error={e.slug} hint="Blank = from the name">
+          <Field label="URL name" name="slug" error={e.slug} hint="Optional">
             <input id="slug" name="slug" defaultValue={bowl?.slug} className="field" placeholder="hot-honey-salmon" />
           </Field>
           <Field label="Minutes" name="minutes" error={e.minutes}>
@@ -120,12 +131,19 @@ export function BowlForm({ action, bowl, submitLabel }: { action: Action; bowl?:
         <Field label="Tags" name="tags" error={e.tags} hint="Comma-separated, like spicy, quick">
           <input id="tags" name="tags" defaultValue={bowl?.tags.join(", ")} className="field" />
         </Field>
+{mode === "editor" && (
         <fieldset>
           <legend className="font-display font-bold">Status</legend>
-          <div className="mt-2 flex gap-4">
+          <div className="mt-2 flex flex-wrap gap-4">
+            {(bowl?.status === "PENDING" || bowl?.status === "REJECTED") && (
+              <label className="flex items-center gap-2">
+                <input type="radio" name="status" value={bowl.status} defaultChecked className="size-4 accent-ink" />
+                {bowl.status === "PENDING" ? "Waiting for review" : "Sent back"}
+              </label>
+            )}
             <label className="flex items-center gap-2">
               <input type="radio" name="status" value="DRAFT" defaultChecked={(bowl?.status ?? "DRAFT") === "DRAFT"} className="size-4 accent-ink" />
-              Draft (only you see it)
+              Draft (only staff see it)
             </label>
             <label className="flex items-center gap-2">
               <input type="radio" name="status" value="PUBLISHED" defaultChecked={bowl?.status === "PUBLISHED"} className="size-4 accent-ink" />
@@ -133,6 +151,7 @@ export function BowlForm({ action, bowl, submitLabel }: { action: Action; bowl?:
             </label>
           </div>
         </fieldset>
+        )}
       </div>
 
       <button type="submit" disabled={pending} className={buttonClass("primary", "px-8 py-3.5 text-lg")}>

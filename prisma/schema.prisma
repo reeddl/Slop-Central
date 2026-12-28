@@ -8,29 +8,78 @@ datasource db {
   directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
-enum BowlStatus {
-  DRAFT
-  PUBLISHED
+enum UserRole {
+  MEMBER
+  MODERATOR
+  ADMIN
 }
 
-/// One slop bowl in the Slopopedia. Every bowl is built from the same four
-/// parts: a base, a protein, a sauce and toppings. Each part has a short name
-/// (used for filters and the bowl diagram) and a details block, one ingredient
-/// or note per line.
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+/// DRAFT: an editor's unfinished bowl. PENDING: a member's recommendation
+/// waiting for review. PUBLISHED: live in the Slopopedia. REJECTED: sent back.
+enum BowlStatus {
+  DRAFT
+  PENDING
+  PUBLISHED
+  REJECTED
+}
+
+enum XpKind {
+  DAILY_VISIT
+  COMMENT
+  LIKE_GIVEN
+  LIKE_RECEIVED
+  BOWL_PUBLISHED
+}
+
+model User {
+  id        String     @id @default(cuid())
+  email     String     @unique
+  name      String
+  avatarUrl String?
+  role      UserRole   @default(MEMBER)
+  status    UserStatus @default(ACTIVE)
+
+  /// Running total of XpEvent.points, so a level can sit next to a name
+  /// without summing the ledger on every page. Level is derived from it.
+  xp Int @default(0)
+
+  accounts Account[]
+  sessions Session[]
+
+  bowlsSubmitted Bowl[]        @relation("BowlSubmitter")
+  bowlsReviewed  Bowl[]        @relation("BowlReviewer")
+  comments       Comment[]
+  likes          Like[]
+  commentLikes   CommentLike[]
+  xpEvents       XpEvent[]
+  badges         UserBadge[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// One slop bowl. Every bowl is built from the same four parts: a base, a
+/// protein, a sauce and toppings. Each part has a short name (for filters and
+/// the bowl diagram) and a details block, one ingredient or note per line.
 model Bowl {
   id      String @id @default(cuid())
-  /// URL name, e.g. "gochujang-chicken" for /slopopedia/gochujang-chicken.
+  /// URL name, e.g. "korean-beef-rice-bowl" for /slopopedia/korean-beef-rice-bowl.
   slug    String @unique
   title   String
   tagline String @default("")
 
   baseName       String
-  baseDetails    String @default("")
+  baseDetails    String   @default("")
   proteinName    String
-  proteinDetails String @default("")
+  proteinDetails String   @default("")
   sauceName      String
-  sauceDetails   String @default("")
-  /// One topping per entry, amounts included ("1/2 cup quick-pickled onion").
+  sauceDetails   String   @default("")
+  /// One topping per entry, amounts included.
   toppings       String[] @default([])
 
   /// Steps, one per line.
@@ -42,9 +91,126 @@ model Bowl {
   tags     String[]   @default([])
   status   BowlStatus @default(DRAFT)
 
+  submittedById   String?
+  submittedBy     User?     @relation("BowlSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
+  reviewedById    String?
+  reviewedBy      User?     @relation("BowlReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt      DateTime?
+  rejectionReason String?
+
+  comments Comment[]
+  likes    Like[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([status])
+  @@index([submittedById])
   @@index([tags], type: Gin)
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  bowlId    String
+  bowl      Bowl     @relation(fields: [bowlId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  body      String
+  createdAt DateTime @default(now())
+
+  /// Set for replies. Deleting a comment deletes its whole sub-thread.
+  parentId String?
+  parent   Comment?      @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies  Comment[]     @relation("CommentReplies")
+  likes    CommentLike[]
+
+  @@index([bowlId])
+  @@index([parentId])
+}
+
+model CommentLike {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  commentId String
+  comment   Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, commentId])
+  @@index([commentId])
+}
+
+model Like {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bowlId    String
+  bowl      Bowl     @relation(fields: [bowlId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, bowlId])
+  @@index([bowlId])
+}
+
+/// Append-only XP ledger. `refKey` says what earned the XP (a bowl id, a
+/// comment id, a date, ...), so the unique constraint makes every award
+/// idempotent: the same thing never pays out twice.
+model XpEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      XpKind
+  refKey    String
+  points    Int
+  /// Context only (no foreign key) so history survives a bowl being deleted.
+  bowlId    String?
+  createdAt DateTime @default(now())
+
+  @@unique([userId, kind, refKey])
+  @@index([userId, kind, createdAt])
+}
+
+/// Badges a member has earned. Definitions live in lib/badges.ts.
+model UserBadge {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badgeKey  String
+  awardedAt DateTime @default(now())
+
+  @@id([userId, badgeKey])
+}
+
+// --- Auth.js models ---
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
 }

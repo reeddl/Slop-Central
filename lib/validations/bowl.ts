@@ -42,7 +42,7 @@ export const bowlInputSchema = z
     serves: optionalWholeNumber,
     photoUrl: z.string().trim().url().optional().or(z.literal("")),
     tags: listFromText(/,/).transform((tags) => [...new Set(tags.map((t) => t.toLowerCase()))]),
-    status: z.enum(["DRAFT", "PUBLISHED"]),
+    status: z.enum(["DRAFT", "PENDING", "PUBLISHED", "REJECTED"]),
   })
   .transform((data) => ({
     ...data,
