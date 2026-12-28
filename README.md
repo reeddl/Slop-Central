@@ -16,7 +16,7 @@ its own database and photo storage so the two sites never share recipes.
 ## Tech stack
 
 - **Next.js 16** (App Router) + TypeScript + Tailwind CSS 4
-- **Prisma 6** + **PostgreSQL** (Neon or Supabase)
+- **Prisma 6** + **PostgreSQL** (Neon)
 - **Auth.js v5** with Google, editors only (no user table; sessions are signed cookies)
 - **Vercel Blob** for bowl photos
 
@@ -43,7 +43,7 @@ Checks: `npm test`, `npm run lint`, `npm run build`.
 | Variable | What it's for |
 |---|---|
 | `DATABASE_URL` | Pooled Postgres connection string (runtime). Blank = sample bowls, read-only |
-| `DIRECT_URL` | Direct Postgres connection string (migrations) |
+| `DATABASE_URL_UNPOOLED` | Direct (unpooled) Postgres connection string, for migrations |
 | `AUTH_SECRET` | Session signing secret: `openssl rand -base64 32` |
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | Google OAuth client |
 | `ADMIN_EMAIL` | Google account(s) allowed to sign in and edit, comma-separated |
@@ -51,8 +51,10 @@ Checks: `npm test`, `npm run lint`, `npm run build`.
 
 ## Deploying (Vercel)
 
-1. Create a Postgres database (Neon via Vercel's Storage tab, or Supabase) and set
-   `DATABASE_URL` and `DIRECT_URL` for **Production**. `vercel.json` runs
+1. In the Vercel project's Storage tab, create a Neon Postgres database and connect it to
+   this project. That sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`. (Any other Postgres
+   works too; set those two names yourself.) Neon's free plan wakes up on its own, where a
+   free Supabase project pauses after a week without visits. `vercel.json` runs
    `prisma migrate deploy` on production builds only, and only when `DATABASE_URL` is set.
 2. Add your production domain's callback, `https://<domain>/api/auth/callback/google`, to the
    Google OAuth client's authorized redirect URIs.

@@ -32,7 +32,7 @@ export default async function KitchenLayout({ children }: { children: React.Reac
       {!hasDatabase() && (
         <p className="mt-4 rounded-xl border-2 border-ink bg-mustard p-3 text-sm font-medium">
           No database is connected, so the site is showing its built-in sample bowls and nothing can be saved.
-          Add DATABASE_URL and DIRECT_URL in Vercel to start saving bowls.
+          Connect a database in the Vercel project&rsquo;s Storage tab to start saving bowls.
         </p>
       )}
       <div className="mt-8">{children}</div>
