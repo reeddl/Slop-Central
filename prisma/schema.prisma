@@ -1,0 +1,50 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum BowlStatus {
+  DRAFT
+  PUBLISHED
+}
+
+/// One slop bowl in the Slopopedia. Every bowl is built from the same four
+/// parts: a base, a protein, a sauce and toppings. Each part has a short name
+/// (used for filters and the bowl diagram) and a details block, one ingredient
+/// or note per line.
+model Bowl {
+  id      String @id @default(cuid())
+  /// URL name, e.g. "gochujang-chicken" for /slopopedia/gochujang-chicken.
+  slug    String @unique
+  title   String
+  tagline String @default("")
+
+  baseName       String
+  baseDetails    String @default("")
+  proteinName    String
+  proteinDetails String @default("")
+  sauceName      String
+  sauceDetails   String @default("")
+  /// One topping per entry, amounts included ("1/2 cup quick-pickled onion").
+  toppings       String[] @default([])
+
+  /// Steps, one per line.
+  method  String @default("")
+  minutes Int?
+  serves  Int?
+
+  photoUrl String?
+  tags     String[]   @default([])
+  status   BowlStatus @default(DRAFT)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([tags], type: Gin)
+}

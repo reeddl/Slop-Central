@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+/*
+ * Slop Central's look: warm paper, heavy ink outlines, offset "sticker"
+ * shadows and four food colours, one for each part of a bowl.
+ */
+@theme {
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #fffaf0;
+  --color-cream: #fbefd9;
+  --color-ink: #1e1a16;
+  --color-ink-soft: #5a5048;
+  --color-tomato: #e8462a;
+  --color-tomato-dark: #b9321b;
+  --color-mustard: #f5b82e;
+  --color-chili: #f08a24;
+  --color-pickle: #4e8a3e;
+  --color-pickle-light: #dcebc9;
+
+  /* One colour per part of the bowl, used by the diagram, chips and labels. */
+  --color-part-base: #f5b82e;
+  --color-part-protein: #e8462a;
+  --color-part-sauce: #f08a24;
+  --color-part-toppings: #4e8a3e;
+
+  --shadow-sticker: 4px 4px 0 0 var(--color-ink);
+  --shadow-sticker-sm: 2px 2px 0 0 var(--color-ink);
+  --shadow-sticker-lg: 8px 8px 0 0 var(--color-ink);
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  body {
+    /* A faint grain of dots so the paper doesn't read as flat white. */
+    background-image: radial-gradient(color-mix(in srgb, var(--color-ink) 7%, transparent) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+
+  ::selection {
+    background: var(--color-mustard);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-tomato);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .sticker {
+    border: 3px solid var(--color-ink);
+    border-radius: 1.25rem;
+    box-shadow: var(--shadow-sticker);
+    background: var(--color-paper);
+  }
+
+  /* Lifts on hover, for anything that's a link. */
+  .sticker-hover {
+    transition:
+      transform 120ms ease,
+      box-shadow 120ms ease;
+  }
+  .sticker-hover:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 0 var(--color-ink);
+  }
+  .sticker-hover:active {
+    transform: translate(2px, 2px);
+    box-shadow: var(--shadow-sticker-sm);
+  }
+
+  .field {
+    width: 100%;
+    border: 2px solid var(--color-ink);
+    border-radius: 0.75rem;
+    background: white;
+    padding: 0.6rem 0.8rem;
+    font-size: 1rem;
+  }
+  .field:focus {
+    outline: none;
+    box-shadow: var(--shadow-sticker-sm);
+    border-color: var(--color-ink);
+  }
+}
+
+/* The steam over the logo's bowl drifts up and fades, on a loop. */
+@keyframes slop-steam {
+  0% {
+    transform: translateY(2px);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-6px);
+    opacity: 0;
+  }
+}
+.slop-steam path {
+  animation: slop-steam 2.4s ease-in-out infinite;
+}
+.slop-steam path:nth-child(2) {
+  animation-delay: 0.8s;
+}
+.slop-steam path:nth-child(3) {
+  animation-delay: 1.6s;
+}
+
+/* Scrolling ticker of ingredients on the home page. */
+@keyframes slop-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.slop-marquee {
+  animation: slop-marquee 40s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slop-steam path,
+  .slop-marquee {
+    animation: none;
+  }
+  .slop-steam path {
+    opacity: 1;
+  }
+}
