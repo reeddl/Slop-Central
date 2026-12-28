@@ -3,6 +3,7 @@ import { listPublishedBowls } from "@/lib/bowls";
 import { SlopopediaBrowser } from "@/components/bowl/SlopopediaBrowser";
 import { buttonClass } from "@/components/ui/button";
 import { SECTIONS } from "@/components/site/sections";
+import { DonateButton, DonateNote } from "@/components/site/DonateButton";
 
 export const dynamic = "force-dynamic";
 
@@ -70,6 +71,17 @@ export default async function Home() {
           ))}
         </div>
       </div>
+
+      <section className="mx-auto max-w-6xl px-4 pt-14">
+        <div className="sticker flex flex-col gap-4 bg-pickle-light p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-display text-2xl font-extrabold sm:text-3xl">Slop for good</h2>
+            <p className="mt-1 max-w-xl">Free to cook, no ads. If a bowl fed you well, help feed someone else.</p>
+            <DonateNote className="mt-2 max-w-xl" />
+          </div>
+          <DonateButton className="shrink-0 self-start sm:self-auto" />
+        </div>
+      </section>
 
       <section className="mx-auto max-w-6xl px-4 py-14">
         <h2 className="font-display text-3xl font-extrabold sm:text-4xl">Around the slop</h2>

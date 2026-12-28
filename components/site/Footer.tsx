@@ -12,7 +12,7 @@ export function Footer() {
             they slap.
           </p>
         </div>
-        <nav aria-label="Footer" className="flex gap-5 text-sm text-paper/70">
+        <nav aria-label="Footer" className="flex flex-wrap gap-5 text-sm text-paper/70">
           <Link href="/slopopedia" className="hover:text-mustard">
             Slopopedia
           </Link>
@@ -21,6 +21,9 @@ export function Footer() {
           </Link>
           <Link href="/profile" className="hover:text-mustard">
             Profile
+          </Link>
+          <Link href="/donate" className="font-bold text-mustard hover:text-paper">
+            Donate
           </Link>
         </nav>
       </div>

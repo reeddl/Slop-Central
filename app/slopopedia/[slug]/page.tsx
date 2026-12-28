@@ -12,6 +12,7 @@ import { LevelBadge } from "@/components/level/LevelBadge";
 import { BowlDiagram } from "@/components/bowl/BowlDiagram";
 import { CopyForAiButton } from "@/components/bowl/CopyForAiButton";
 import { buttonClass } from "@/components/ui/button";
+import { donateConfig } from "@/lib/donate";
 
 export const dynamic = "force-dynamic";
 
@@ -194,6 +195,14 @@ export default async function BowlPage({ params }: Props) {
           canModerate={isStaff(session?.user.role)}
         />
       )}
+
+      <p className="mt-12 max-w-3xl text-ink-soft">
+        Cooked this and loved it?{" "}
+        <Link href="/donate" className="font-bold text-ink underline underline-offset-4 hover:text-tomato">
+          Chip in to {donateConfig().charityName}
+        </Link>{" "}
+        to help feed someone else.
+      </p>
 
       {bowl.tags.length > 0 && (
         <div className="mt-12 flex flex-wrap gap-2">

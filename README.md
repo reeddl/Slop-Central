@@ -20,6 +20,13 @@ review, and earn XP, levels and badges. The Google accounts in `ADMIN_EMAIL` bec
 
 Built on its own database and photo storage, separate from any other site.
 
+## Donate button
+
+The home page, every bowl page and `/donate` link to a charity's Every.org donation page, so
+donations go straight to the charity and never pass through this site. It defaults to Feeding
+America. To switch, set `DONATE_CHARITY_NAME` and `DONATE_EVERYORG_SLUG` (the end of the
+charity's `every.org/<slug>` page, or its EIN) in Vercel and redeploy. The site has no ads.
+
 ## XP, levels and badges
 
 | Action | XP |
